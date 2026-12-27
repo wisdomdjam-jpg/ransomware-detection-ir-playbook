@@ -1,0 +1,24 @@
+```
+Hunting queries used in my hands-on SIEM investigation (Splunk, Sysmon + Windows logs).
+They trace a single attack chain: outbound C2 connection -> the process behind it ->
+its persistence. Replace <index>, <port> and <process> with values from your alert.
+Author: Wisdom Djam
+```
+
+```
+1. Outbound connection on a suspicious port (Sysmon 3) - MITRE T1071
+```
+index=<index> EventCode=3 DestinationPort=<port>
+| table _time ComputerName Image SourceIp DestinationIp DestinationPort
+
+```
+2. Pivot to process creation for the same image, with parent and hashes (Sysmon 1)
+```
+index=<index> EventCode=1 Image="*<process>"
+| table _time ComputerName ParentImage Image CommandLine Hashes
+
+```
+3. Scheduled-task persistence created from the command line - MITRE T1053.005
+```
+index=<index> *schtasks*
+| table _time ComputerName Image CommandLine
