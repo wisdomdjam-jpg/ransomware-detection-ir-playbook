@@ -1,0 +1,24 @@
+```
+Name:        Ransomware - Risk-Based Precursor Correlation
+Author:      Wisdom Djam
+MITRE:       T1136 Create Account, T1098 Account Manipulation, T1053.005 Scheduled Task,
+             T1543.003 Windows Service, T1070.001 Clear Windows Event Logs,
+             T1562.001 Impair Defenses
+Severity:    High (Severity 2) - escalate to Critical if T1490 or encryption activity appears
+Data:        Windows Security (4720, 4732, 4698, 1102), System (7045),
+             Microsoft Defender Operational (5001)
+Purpose:     Individual precursor events are noisy. This search scores them per host and
+             alerts only when several distinct behaviours stack up within 24 hours.
+Weights:     Log cleared (1102) and Defender disabled (5001) = 40 (deliberate evasion)
+             New service (7045) = 25; scheduled task (4698) and group add (4732) = 20;
+             new account (4720) = 15 (common admin activity)
+```
+index=windows earliest=-24h
+  EventCode IN (4720, 4732, 4698, 7045, 1102, 5001)
+| eval risk=case(EventCode=1102,40, EventCode=5001,40,
+                 EventCode=7045,25, EventCode=4698,20,
+                 EventCode=4732,20, EventCode=4720,15)
+| stats sum(risk) AS risk_score dc(EventCode) AS behaviours
+        values(EventCode) AS events BY host
+| where risk_score>=60 AND behaviours>=3
+| sort - risk_score

@@ -1,0 +1,18 @@
+```
+Name:        Ransomware - Inhibit System Recovery
+Author:      Wisdom Djam
+MITRE:       T1490 Inhibit System Recovery (Impact)
+Severity:    Critical (Severity 1)
+Data:        Sysmon Event ID 1, Windows Security Event ID 4688 (command-line auditing enabled)
+Purpose:     Detects deletion of Volume Shadow Copies, backup catalogs and Windows
+             recovery settings - a near-universal step just before encryption.
+Response:    Auto-isolate host via EDR/SOAR, disable the user account, page the IR lead.
+Tuning:      Allow-list approved backup maintenance jobs by host and parent process.
+```
+index=windows (EventCode=1 OR EventCode=4688)
+  (CommandLine="*vssadmin*delete*shadows*"
+   OR CommandLine="*wmic*shadowcopy*delete*"
+   OR CommandLine="*Win32_ShadowCopy*Delete*"
+   OR CommandLine="*wbadmin*delete*"
+   OR CommandLine="*bcdedit*recoveryenabled*no*")
+| table _time host user ParentImage Image CommandLine

@@ -1,0 +1,16 @@
+```
+Name:        Ransomware - Mass File Modification (Impact Backstop)
+Author:      Wisdom Djam
+MITRE:       T1486 Data Encrypted for Impact
+Severity:    Critical (Severity 1)
+Data:        Sysmon Event ID 11 (FileCreate)
+Purpose:     Catches encryption in progress if earlier detections were bypassed:
+             one process creating or renaming hundreds of files per minute.
+Response:    Immediate host isolation - accept limited data loss to stop the spread.
+Tuning:      Raise the threshold or allow-list known bulk processes (backup agents,
+             software installers, build servers).
+```
+index=windows EventCode=11
+| bin _time span=1m
+| stats dc(TargetFilename) AS files BY _time host Image
+| where files > 500
